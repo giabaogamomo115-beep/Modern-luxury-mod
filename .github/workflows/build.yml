@@ -1,0 +1,41 @@
+name: Build BM Mod
+
+on:
+  push:
+  workflow_dispatch:
+
+env:
+  FORGE: "1.20.1-47.4.0"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Tai Forge MDK va giai nen mod
+        run: |
+          curl -fL -o mdk.zip "https://maven.minecraftforge.net/net/minecraftforge/forge/$FORGE/forge-$FORGE-mdk.zip"
+          unzip -q mdk.zip -d mdk
+          unzip -q bm_mod.zip -d src_zip
+          rm -rf mdk/src
+          mkdir -p mdk/src
+          cp -r src_zip/bm_mod/src/main mdk/src/
+          sed -i 's/^mod_id=.*/mod_id=bm/; s/^mod_group_id=.*/mod_group_id=com.bm/; s/^mod_version=.*/mod_version=0.1.0/' mdk/gradle.properties
+
+      - name: Build
+        working-directory: mdk
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bm-mod-jar
+          path: mdk/build/libs/*.jar
+          if-no-files-found: error
